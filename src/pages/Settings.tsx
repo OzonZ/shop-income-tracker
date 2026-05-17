@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { auth, db } from '../firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import Navbar from '../components/Navbar';
+import { navigateWithTransition } from '../lib/viewTransition';
 
 interface Item {
   id: string;
@@ -44,13 +44,13 @@ export default function Settings() {
     e.preventDefault();
 
     if (!newItemName.trim() || !newItemPrice.trim()) {
-      alert('Please fill in all fields');
+      alert('กรุณากรอกข้อมูลให้ครบ');
       return;
     }
 
     const price = parseFloat(newItemPrice);
     if (isNaN(price) || price <= 0) {
-      alert('Please enter a valid price');
+      alert('กรุณาใส่ราคาที่ถูกต้อง');
       return;
     }
 
@@ -74,7 +74,7 @@ export default function Settings() {
       setNewItemPrice('');
     } catch (error) {
       console.error('Error adding item:', error);
-      alert('Failed to add item');
+      alert('เพิ่มสินค้าไม่สำเร็จ');
     } finally {
       setSaveLoading(false);
     }
@@ -82,13 +82,13 @@ export default function Settings() {
 
   const updateItem = async () => {
     if (!editingName.trim() || !editingPrice.trim()) {
-      alert('Please fill in all fields');
+      alert('กรุณากรอกข้อมูลให้ครบ');
       return;
     }
 
     const price = parseFloat(editingPrice);
     if (isNaN(price) || price <= 0) {
-      alert('Please enter a valid price');
+      alert('กรุณาใส่ราคาที่ถูกต้อง');
       return;
     }
 
@@ -98,7 +98,7 @@ export default function Settings() {
 
       const updatedItems = items.map((item) =>
         item.id === editingId
-          ? { ...item, name: editingName.trim(), price: price }
+          ? { ...item, name: editingName.trim(), price }
           : item
       );
 
@@ -108,18 +108,16 @@ export default function Settings() {
 
       setItems(updatedItems);
       setEditingId(null);
-      setEditingName('');
-      setEditingPrice('');
     } catch (error) {
       console.error('Error updating item:', error);
-      alert('Failed to update item');
+      alert('แก้ไขไม่สำเร็จ');
     } finally {
       setSaveLoading(false);
     }
   };
 
   const deleteItem = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this item?')) return;
+    if (!window.confirm('ลบสินค้านี้?')) return;
 
     try {
       setSaveLoading(true);
@@ -133,154 +131,144 @@ export default function Settings() {
       setItems(updatedItems);
     } catch (error) {
       console.error('Error deleting item:', error);
-      alert('Failed to delete item');
+      alert('ลบไม่สำเร็จ');
     } finally {
       setSaveLoading(false);
     }
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center min-h-screen bg-white"><p className="text-black text-xl">Loading...</p></div>;
+    return (
+      <div className="flex items-center justify-center py-24">
+        <p className="text-neutral-600 font-medium">กำลังโหลด...</p>
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <Navbar />
-
-      <div className="max-w-4xl mx-auto p-4 sm:p-6">
-        <h2 className="text-3xl sm:text-4xl font-bold text-black mb-8">Shop Settings</h2>
-
-        {/* Add New Item Form */}
-        <div className="bg-white border-4 border-black rounded-lg p-6 mb-8">
-          <h3 className="text-2xl font-bold text-black mb-6">Add New Item</h3>
-          <form onSubmit={addItem} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-black font-semibold mb-2">Item Name</label>
-                <input
-                  type="text"
-                  value={newItemName}
-                  onChange={(e) => setNewItemName(e.target.value)}
-                  placeholder="e.g., Water, Snack, Coffee"
-                  className="w-full px-4 py-3 border-2 border-black rounded-lg bg-white text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black"
-                />
-              </div>
-              <div>
-                <label className="block text-black font-semibold mb-2">Price (฿)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={newItemPrice}
-                  onChange={(e) => setNewItemPrice(e.target.value)}
-                  placeholder="e.g., 10.00"
-                  className="w-full px-4 py-3 border-2 border-black rounded-lg bg-white text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black"
-                />
-              </div>
+    <>
+      <section className="section">
+        <h2 className="section-title">เพิ่มสินค้าใหม่</h2>
+        <form onSubmit={addItem} className="content-panel space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="stat-label block mb-2">ชื่อสินค้า</label>
+              <input
+                type="text"
+                value={newItemName}
+                onChange={(e) => setNewItemName(e.target.value)}
+                placeholder="น้ำ, ขนม, กาแฟ..."
+                className="input-field"
+              />
             </div>
-            <button
-              type="submit"
-              disabled={saveLoading}
-              className="w-full bg-black text-white font-bold py-3 px-4 rounded-lg hover:bg-gray-800 disabled:opacity-50 transition-all"
-            >
-              {saveLoading ? 'Saving...' : 'Add Item'}
-            </button>
-          </form>
-        </div>
+            <div>
+              <label className="stat-label block mb-2">ราคา (฿)</label>
+              <input
+                type="number"
+                step="0.01"
+                value={newItemPrice}
+                onChange={(e) => setNewItemPrice(e.target.value)}
+                placeholder="10"
+                className="input-field"
+              />
+            </div>
+          </div>
+          <button type="submit" disabled={saveLoading} className="btn-cta-amber max-w-sm">
+            {saveLoading ? 'กำลังบันทึก...' : 'เพิ่มสินค้า'}
+          </button>
+        </form>
+      </section>
 
-        {/* Items List */}
-        <div className="bg-white border-4 border-black rounded-lg p-6">
-          <h3 className="text-2xl font-bold text-black mb-6">Your Items ({items.length})</h3>
-
+      <section className="section">
+        <h2 className="section-title">สินค้าทั้งหมด ({items.length})</h2>
+        <div className="content-panel">
           {items.length > 0 ? (
-            <div className="space-y-4">
+            <ul>
               {items.map((item) => (
-                <div key={item.id} className="bg-gray-50 border-2 border-black rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <li key={item.id} className="list-row">
                   {editingId === item.id ? (
-                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
                       <input
                         type="text"
                         value={editingName}
                         onChange={(e) => setEditingName(e.target.value)}
-                        className="px-3 py-2 border-2 border-black rounded-lg bg-white text-black"
+                        className="input-field"
                       />
                       <input
                         type="number"
                         step="0.01"
                         value={editingPrice}
                         onChange={(e) => setEditingPrice(e.target.value)}
-                        className="px-3 py-2 border-2 border-black rounded-lg bg-white text-black"
+                        className="input-field"
                       />
                     </div>
                   ) : (
                     <div>
-                      <p className="text-black font-bold text-lg">{item.name}</p>
-                      <p className="text-gray-600">Price: ฿{item.price.toFixed(2)}</p>
+                      <p className="font-bold text-lg">{item.name}</p>
+                      <p className="text-amber-700 font-semibold">฿{item.price.toFixed(2)}</p>
                     </div>
                   )}
 
-                  <div className="flex gap-2">
+                  <div className="flex gap-3 shrink-0">
                     {editingId === item.id ? (
                       <>
                         <button
+                          type="button"
                           onClick={updateItem}
                           disabled={saveLoading}
-                          className="bg-green-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-700 disabled:opacity-50"
+                          className="btn-secondary"
                         >
-                          Save
+                          บันทึก
                         </button>
                         <button
+                          type="button"
                           onClick={() => setEditingId(null)}
-                          className="bg-gray-400 text-black font-bold py-2 px-4 rounded-lg hover:bg-gray-500"
+                          className="btn-ghost"
                         >
-                          Cancel
+                          ยกเลิก
                         </button>
                       </>
                     ) : (
                       <>
                         <button
+                          type="button"
+                          onClick={() => navigateWithTransition(navigate, `/costs?itemId=${item.id}`)}
+                          className="btn-secondary text-rose-700 border-rose-200 hover:bg-rose-50"
+                        >
+                          ต้นทุน
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => {
                             setEditingId(item.id);
                             setEditingName(item.name);
                             setEditingPrice(item.price.toString());
                           }}
-                          className="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700"
+                          className="btn-secondary"
                         >
-                          Edit
+                          แก้ไข
                         </button>
                         <button
+                          type="button"
                           onClick={() => deleteItem(item.id)}
                           disabled={saveLoading}
-                          className="bg-red-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-700 disabled:opacity-50"
+                          className="btn-danger"
                         >
-                          Delete
+                          ลบ
                         </button>
                       </>
                     )}
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <p className="text-gray-600 text-center py-8">No items added yet</p>
+            <p className="text-neutral-600 py-4 text-center">
+              ยังไม่มีสินค้า — เพิ่มรายการด้านบนก่อนไปบันทึกขาย
+            </p>
           )}
         </div>
-
-        {/* Navigation */}
-        <div className="mt-8 flex gap-4">
-          <button
-            onClick={() => navigate('/')}
-            className="flex-1 bg-black text-white font-bold py-3 px-4 rounded-lg hover:bg-gray-800"
-          >
-            Back to Dashboard
-          </button>
-          <button
-            onClick={() => navigate('/pos')}
-            className="flex-1 bg-black text-white font-bold py-3 px-4 rounded-lg hover:bg-gray-800"
-          >
-            Go to POS
-          </button>
-        </div>
-      </div>
-    </div>
+      </section>
+    </>
   );
 }

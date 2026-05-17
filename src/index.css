@@ -11,7 +11,6 @@ html, body, #root {
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: #FFFFFF;
 }
 
 body {
@@ -20,4 +19,554 @@ body {
     'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+@layer components {
+  /* Page backgrounds */
+  .page-bg-home {
+    @apply bg-gradient-to-br from-sky-50 via-white to-blue-50/80;
+  }
+
+  .page-bg-pos {
+    @apply bg-gradient-to-br from-emerald-50 via-white to-teal-50/90;
+  }
+
+  .page-bg-analytics {
+    @apply bg-gradient-to-br from-violet-50 via-white to-purple-50/80;
+  }
+
+  .page-bg-settings {
+    @apply bg-gradient-to-br from-amber-50 via-white to-orange-50/70;
+  }
+
+  .page-bg-costs {
+    @apply bg-gradient-to-br from-rose-50 via-white to-orange-50/80;
+  }
+
+  /* Page headers */
+  .page-header-home {
+    @apply bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md;
+  }
+
+  .page-header-pos {
+    @apply bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md;
+  }
+
+  .page-header-analytics {
+    @apply bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-md;
+  }
+
+  .page-header-settings {
+    @apply bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md;
+  }
+
+  .page-header-costs {
+    @apply bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-md;
+  }
+
+  /* Sidebar / bottom nav active states (mobile) */
+  .nav-active-home {
+    @apply bg-gradient-to-r from-sky-500 to-blue-600 text-white border-sky-400;
+  }
+
+  .nav-active-pos {
+    @apply bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-emerald-400;
+  }
+
+  .nav-active-analytics {
+    @apply bg-gradient-to-r from-violet-500 to-purple-600 text-white border-violet-400;
+  }
+
+  .nav-active-settings {
+    @apply bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-400;
+  }
+
+  .nav-active-costs {
+    @apply bg-gradient-to-r from-rose-500 to-orange-500 text-white border-rose-400;
+  }
+
+  /* Page shell — shared curve color for sidebar concave effect */
+  .page-shell-home {
+    --shell-bg: #f0f9ff;
+    --frame-border: #0ea5e9;
+  }
+
+  .page-shell-pos {
+    --shell-bg: #ecfdf5;
+    --frame-border: #10b981;
+  }
+
+  .page-shell-analytics {
+    --shell-bg: #f5f3ff;
+    --frame-border: #8b5cf6;
+  }
+
+  .page-shell-settings {
+    --shell-bg: #fffbeb;
+    --frame-border: #f59e0b;
+  }
+
+  .page-shell-costs {
+    --shell-bg: #fff1f2;
+    --frame-border: #f43f5e;
+  }
+
+  .sidebar-shell {
+    @apply bg-white/90 backdrop-blur-md border-r border-neutral-200/80 shadow-lg;
+  }
+
+  .sidebar-nav {
+    @apply gap-2 py-1;
+  }
+
+  .sidebar-nav-slot {
+    @apply relative;
+  }
+
+  .sidebar-nav-btn {
+    @apply px-4 py-3.5 rounded-l-2xl text-neutral-600;
+    transition: background 0.35s ease, color 0.25s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+  }
+
+  .sidebar-nav-btn:not(.sidebar-nav-btn--active):hover {
+    @apply bg-neutral-100/90 text-neutral-900;
+  }
+
+  /* Active tab: bold per-page gradient + concave curves into content frame */
+  .sidebar-nav-slot--active {
+    z-index: 2;
+    margin-right: -6px;
+  }
+
+  .sidebar-nav-slot--active::before,
+  .sidebar-nav-slot--active::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: 22px;
+    height: 22px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .sidebar-nav-slot--active::before {
+    top: -22px;
+    border-bottom-right-radius: 22px;
+    box-shadow: 8px 8px 0 0 var(--shell-bg);
+  }
+
+  .sidebar-nav-slot--active::after {
+    bottom: -22px;
+    border-top-right-radius: 22px;
+    box-shadow: 8px -8px 0 0 var(--shell-bg);
+  }
+
+  .sidebar-nav-btn--active {
+    position: relative;
+    z-index: 2;
+    color: #fff;
+    border-radius: 18px 0 0 18px;
+    padding-right: 1.25rem;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  }
+
+  .sidebar-nav-slot--home.sidebar-nav-slot--active .sidebar-nav-btn--active {
+    background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 45%, #0369a1 100%);
+    box-shadow: 0 6px 24px rgba(14, 165, 233, 0.45);
+  }
+
+  .sidebar-nav-slot--pos.sidebar-nav-slot--active .sidebar-nav-btn--active {
+    background: linear-gradient(135deg, #34d399 0%, #10b981 45%, #059669 100%);
+    box-shadow: 0 6px 24px rgba(16, 185, 129, 0.45);
+  }
+
+  .sidebar-nav-slot--analytics.sidebar-nav-slot--active .sidebar-nav-btn--active {
+    background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 45%, #6d28d9 100%);
+    box-shadow: 0 6px 24px rgba(139, 92, 246, 0.45);
+  }
+
+  .sidebar-nav-slot--settings.sidebar-nav-slot--active .sidebar-nav-btn--active {
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 45%, #d97706 100%);
+    box-shadow: 0 6px 24px rgba(245, 158, 11, 0.45);
+  }
+
+  .sidebar-nav-slot--costs.sidebar-nav-slot--active .sidebar-nav-btn--active {
+    background: linear-gradient(135deg, #fb7185 0%, #f43f5e 45%, #e11d48 100%);
+    box-shadow: 0 6px 24px rgba(244, 63, 94, 0.45);
+  }
+
+  .sidebar-nav-btn--active span:last-child {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  /* Fixed logout — bottom left, always visible */
+  .sidebar-logout-fixed {
+    @apply fixed z-[60] font-bold text-sm rounded-xl px-5 py-3;
+    @apply border-2 border-red-500 bg-red-500 text-white shadow-lg shadow-red-500/35;
+    @apply transition-all hover:bg-red-600 hover:border-red-600 active:scale-[0.98];
+    left: 1rem;
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 1024px) {
+    .sidebar-logout-fixed {
+      left: 1.25rem;
+      bottom: 1.25rem;
+    }
+  }
+
+  /* Scrollable sales tables on dashboard / analytics */
+  .sales-table-scroll {
+    max-height: min(50vh, 420px);
+    overflow-y: auto;
+    overflow-x: auto;
+  }
+
+  .sales-table-scroll .data-table thead {
+    @apply sticky top-0 bg-white z-10;
+  }
+
+  /* Content frame — thick rounded border matching active nav */
+  .content-frame {
+    @apply bg-white rounded-3xl flex flex-col;
+    border: 6px solid var(--frame-border);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  }
+
+  .content-frame-inner {
+    @apply rounded-[18px];
+  }
+
+  @media (max-width: 1023px) {
+    .content-frame {
+      border-width: 4px;
+    }
+  }
+
+  /* Page transitions — shell stays mounted, content morphs */
+  .app-shell {
+    transition: background-color 0.45s ease, background-image 0.45s ease;
+  }
+
+  .sidebar-shell {
+    view-transition-name: app-sidebar;
+  }
+
+  .vt-main-panel {
+    view-transition-name: main-panel;
+  }
+
+  .page-outlet-enter {
+    animation: page-slide-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes page-slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  ::view-transition-old(main-panel) {
+    animation: vt-panel-out 0.32s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  ::view-transition-new(main-panel) {
+    animation: vt-panel-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes vt-panel-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.97) translateY(10px);
+    }
+  }
+
+  @keyframes vt-panel-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97) translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-shell,
+    .sidebar-nav-btn {
+      transition: none !important;
+    }
+
+    .page-outlet-enter {
+      animation: none;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
+  }
+
+  .page-container {
+    @apply max-w-5xl w-full;
+  }
+
+  .section {
+    @apply py-6 sm:py-8;
+  }
+
+  .section-title {
+    @apply text-lg font-bold text-neutral-900 mb-4;
+  }
+
+  .stat-label {
+    @apply text-xs uppercase tracking-wider text-neutral-500 font-semibold;
+  }
+
+  .stat-value {
+    @apply text-4xl sm:text-5xl font-bold text-neutral-900 tabular-nums tracking-tight;
+  }
+
+  .stat-meta {
+    @apply text-sm text-neutral-600 mt-1;
+  }
+
+  .content-panel {
+    @apply bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm border border-white/90 p-5 sm:p-6;
+  }
+
+  .input-field {
+    @apply w-full rounded-xl border-2 border-neutral-200 bg-white px-4 py-3.5 text-neutral-900 text-lg placeholder-neutral-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200;
+  }
+
+  /* Primary CTAs — high contrast for shop owners */
+  .btn-cta {
+    @apply w-full font-bold text-lg sm:text-xl text-white rounded-2xl py-4 sm:py-5 shadow-lg active:scale-[0.98] transition-all disabled:opacity-50 disabled:shadow-none disabled:active:scale-100;
+  }
+
+  .btn-cta-emerald {
+    @apply btn-cta bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-emerald-500/30;
+  }
+
+  .btn-cta-sky {
+    @apply btn-cta bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 shadow-sky-500/30;
+  }
+
+  .btn-cta-amber {
+    @apply btn-cta bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-amber-500/30;
+  }
+
+  .btn-cta-violet {
+    @apply btn-cta bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 shadow-violet-500/30;
+  }
+
+  .btn-cta-rose {
+    @apply btn-cta bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 shadow-rose-500/30;
+  }
+
+  .input-field-costs {
+    @apply input-field focus:border-rose-500 focus:ring-rose-200;
+  }
+
+  .cost-tab {
+    @apply font-bold py-3 px-5 rounded-xl transition-all text-neutral-600 bg-white/70 border-2 border-transparent;
+  }
+
+  .cost-tab-active {
+    @apply bg-gradient-to-r from-rose-500 to-orange-500 text-white border-rose-400 shadow-md shadow-rose-500/25;
+  }
+
+  .cost-product-btn {
+    @apply w-full text-left rounded-xl p-4 border-2 border-rose-100 bg-white shadow-sm transition-all;
+    @apply hover:border-rose-300 hover:shadow-md;
+  }
+
+  .cost-product-btn-active {
+    @apply border-rose-500 bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-lg shadow-rose-500/30;
+  }
+
+  .cost-stat-card {
+    @apply content-panel border-l-4 border-rose-400;
+  }
+
+  .cost-stat-card-profit {
+    @apply content-panel border-l-4 border-emerald-500 bg-emerald-50/50;
+  }
+
+  .cost-stat-card-loss {
+    @apply content-panel border-l-4 border-red-500 bg-red-50/50;
+  }
+
+  .btn-cta-success {
+    @apply btn-cta bg-gradient-to-r from-green-500 to-emerald-600 shadow-green-500/30;
+  }
+
+  /* POS product tap targets */
+  .btn-product {
+    @apply w-full text-left rounded-2xl p-4 sm:p-5 bg-white border-2 border-emerald-200 shadow-md hover:shadow-lg hover:border-emerald-400 active:bg-gradient-to-br active:from-emerald-500 active:to-teal-600 active:border-emerald-600 active:text-white transition-all;
+  }
+
+  .btn-product-name {
+    @apply block font-bold text-lg text-neutral-900;
+  }
+
+  .btn-product-price {
+    @apply block text-2xl font-bold tabular-nums text-emerald-700 mt-1;
+  }
+
+  .btn-product:active .btn-product-name,
+  .btn-product:active .btn-product-price {
+    @apply text-white;
+  }
+
+  .btn-secondary {
+    @apply font-semibold rounded-xl px-4 py-2.5 bg-neutral-100 text-neutral-800 hover:bg-neutral-200 border border-neutral-200 transition-colors;
+  }
+
+  .btn-ghost {
+    @apply font-medium text-neutral-600 hover:text-neutral-900 underline-offset-4 hover:underline transition-colors;
+  }
+
+  .btn-danger {
+    @apply font-semibold text-red-600 hover:text-red-700 transition-colors;
+  }
+
+  .btn-icon {
+    @apply w-11 h-11 flex items-center justify-center rounded-xl bg-white border-2 border-neutral-200 text-neutral-700 font-bold hover:bg-neutral-50 shadow-sm;
+  }
+
+  .tab-period {
+    @apply font-semibold py-2.5 px-4 rounded-xl transition-all text-neutral-600 bg-white/60 border border-transparent;
+  }
+
+  .tab-period-active {
+    @apply bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-md shadow-violet-500/25 border-violet-400;
+  }
+
+  .data-table {
+    @apply w-full text-left;
+  }
+
+  .data-table thead {
+    @apply border-b-2 border-neutral-300;
+  }
+
+  .data-table th {
+    @apply text-neutral-700 font-bold py-3 px-2 text-sm;
+  }
+
+  .data-table tbody tr {
+    @apply border-b border-neutral-100 hover:bg-white/60 transition-colors;
+  }
+
+  .data-table td {
+    @apply py-3 px-2 text-neutral-800;
+  }
+
+  .list-row {
+    @apply flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-4 border-b border-neutral-100 last:border-b-0;
+  }
+
+  .cart-panel {
+    @apply bg-white rounded-2xl shadow-lg border-2 border-emerald-100 p-5 sm:p-6 flex flex-col;
+  }
+
+  /* Login page — standalone, high contrast */
+  .login-page {
+    @apply min-h-screen flex items-center justify-center p-4 sm:p-6;
+    @apply bg-gradient-to-br from-sky-400 via-sky-500 to-blue-700;
+  }
+
+  .login-card {
+    @apply w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 sm:p-10 border border-sky-100;
+  }
+
+  .login-brand {
+    @apply text-center mb-8;
+  }
+
+  .login-brand-badge {
+    @apply inline-block text-xs font-bold uppercase tracking-widest text-sky-600 bg-sky-50 px-3 py-1 rounded-full;
+  }
+
+  .login-title {
+    @apply text-3xl sm:text-4xl font-bold text-neutral-900 mt-3;
+  }
+
+  .login-subtitle {
+    @apply text-neutral-600 mt-2 text-base;
+  }
+
+  .login-form {
+    @apply space-y-5;
+  }
+
+  .login-field label {
+    @apply block text-sm font-bold text-neutral-800 mb-2;
+  }
+
+  .login-input {
+    @apply w-full rounded-xl border-2 border-neutral-200 bg-neutral-50 px-4 py-3.5 text-lg text-neutral-900;
+    @apply placeholder-neutral-400 focus:outline-none focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-100;
+  }
+
+  .login-error {
+    @apply text-red-600 text-sm font-semibold bg-red-50 border border-red-200 rounded-xl px-4 py-3;
+  }
+
+  .login-submit {
+    @apply w-full font-bold text-xl text-white rounded-2xl py-4 mt-2;
+    @apply bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700;
+    @apply shadow-lg shadow-sky-500/40 active:scale-[0.98] transition-all;
+    @apply disabled:opacity-60 disabled:shadow-none disabled:active:scale-100;
+  }
+
+  .login-switch {
+    @apply mt-8 text-center text-neutral-600 text-sm;
+  }
+
+  .login-switch button {
+    @apply font-bold text-sky-600 hover:text-sky-800 underline underline-offset-2;
+  }
+
+  /* Admin panel */
+  .page-bg-admin {
+    @apply min-h-screen bg-gradient-to-br from-slate-100 via-white to-indigo-50/90;
+  }
+
+  .page-header-admin {
+    @apply bg-gradient-to-r from-slate-700 via-slate-800 to-indigo-900 text-white shadow-lg;
+  }
+
+  .tab-admin {
+    @apply font-semibold py-2.5 px-5 rounded-xl transition-all text-neutral-600 bg-white border border-neutral-200 shadow-sm;
+  }
+
+  .tab-admin-active {
+    @apply bg-gradient-to-r from-slate-700 to-indigo-800 text-white border-transparent shadow-md;
+  }
+
+  .btn-cta-admin {
+    @apply btn-cta bg-gradient-to-r from-slate-700 to-indigo-800 hover:from-slate-800 hover:to-indigo-900 shadow-slate-600/30;
+  }
+
+  .input-field-admin {
+    @apply input-field focus:border-indigo-500 focus:ring-indigo-200;
+  }
+
+  .admin-stat-card {
+    @apply content-panel border-l-4 border-indigo-500;
+  }
 }

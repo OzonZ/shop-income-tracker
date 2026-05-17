@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
 import { db } from '../firebase';
 import { collection, getDocs, doc, deleteDoc, updateDoc, setDoc } from 'firebase/firestore';
 
@@ -23,43 +22,52 @@ interface Sale {
   price: number;
   quantity: number;
   total: number;
-  timestamp: any;
+  timestamp: { toDate?: () => Date; toMillis?: () => number };
   userId?: string;
 }
 
+type AdminTab = 'shops' | 'sales';
+
 export default function AdminDashboard() {
-  const navigate = useNavigate();
   const [shops, setShops] = useState<Shop[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<AdminTab>('shops');
 
-  // States for adding/editing shop
   const [newShopEmail, setNewShopEmail] = useState('');
   const [newShopName, setNewShopName] = useState('');
-
-  // States for products in selected shop
   const [selectedShopId, setSelectedShopId] = useState<string | null>(null);
 
   useEffect(() => {
     loadAdminData();
   }, []);
 
+  const totalRevenue = useMemo(
+    () => sales.reduce((sum, s) => sum + (s.total || 0), 0),
+    [sales]
+  );
+
   const loadAdminData = async () => {
     try {
       setLoading(true);
       const shopsSnapshot = await getDocs(collection(db, 'shops'));
       const shopsData: Shop[] = [];
-      shopsSnapshot.forEach((doc) => {
-        shopsData.push({ id: doc.id, ...doc.data() } as Shop);
+      shopsSnapshot.forEach((docSnap) => {
+        shopsData.push({ id: docSnap.id, ...docSnap.data() } as Shop);
       });
       setShops(shopsData);
 
       const salesSnapshot = await getDocs(collection(db, 'sales'));
       const salesData: Sale[] = [];
-      salesSnapshot.forEach((doc) => {
-        salesData.push({ id: doc.id, ...doc.data() } as Sale);
+      salesSnapshot.forEach((docSnap) => {
+        salesData.push({ id: docSnap.id, ...docSnap.data() } as Sale);
       });
-      setSales(salesData.sort((a, b) => b.timestamp?.toMillis() - a.timestamp?.toMillis()));
+      salesData.sort((a, b) => {
+        const aMs = a.timestamp?.toMillis?.() ?? 0;
+        const bMs = b.timestamp?.toMillis?.() ?? 0;
+        return bMs - aMs;
+      });
+      setSales(salesData);
     } catch (error) {
       console.error('Error loading admin data:', error);
     } finally {
@@ -88,176 +96,310 @@ export default function AdminDashboard() {
       loadAdminData();
     } catch (error) {
       console.error('Error adding shop:', error);
-      alert('Failed to add shop');
+      alert('เพิ่มร้านไม่สำเร็จ');
     }
   };
 
   const deleteShop = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this shop?')) return;
+    if (!window.confirm('ลบร้านนี้และข้อมูลที่เกี่ยวข้อง?')) return;
     try {
       await deleteDoc(doc(db, 'shops', id));
       loadAdminData();
       if (selectedShopId === id) setSelectedShopId(null);
     } catch (error) {
       console.error('Error deleting shop:', error);
-      alert('Failed to delete shop');
+      alert('ลบร้านไม่สำเร็จ');
     }
   };
 
-  const updateProduct = async (shopId: string, items: Item[]) => {
+  const editProduct = async (shopId: string, items: Item[], itemId: string) => {
+    const item = items.find(i => i.id === itemId);
+    if (!item) return;
+    const newName = prompt('ชื่อสินค้าใหม่:', item.name);
+    const newPriceStr = prompt('ราคาใหม่ (฿):', item.price.toString());
+    if (!newName || !newPriceStr) return;
+    const newPrice = parseFloat(newPriceStr);
+    if (isNaN(newPrice)) return alert('ราคาไม่ถูกต้อง');
+
+    const updatedItems = items.map(i =>
+      i.id === itemId ? { ...i, name: newName, price: newPrice } : i
+    );
     try {
-      await updateDoc(doc(db, 'shops', shopId), { items });
+      await updateDoc(doc(db, 'shops', shopId), { items: updatedItems });
       loadAdminData();
     } catch (error) {
-      console.error('Error updating products:', error);
-      alert('Failed to update products');
+      console.error('Error updating product:', error);
     }
   };
 
-  const deleteProduct = (shopId: string, currentItems: Item[], productId: string) => {
-    if (!window.confirm('Are you sure you want to delete this product?')) return;
-    const newItems = currentItems.filter(item => item.id !== productId);
-    updateProduct(shopId, newItems);
-  };
-
-  const editProduct = (shopId: string, currentItems: Item[], productId: string) => {
-    const newName = window.prompt('Enter new product name:');
-    if (!newName) return;
-    const newPriceStr = window.prompt('Enter new product price:');
-    if (!newPriceStr) return;
-    const newPrice = parseFloat(newPriceStr);
-    if (isNaN(newPrice) || newPrice <= 0) {
-      alert('Invalid price');
-      return;
+  const deleteProduct = async (shopId: string, items: Item[], itemId: string) => {
+    if (!window.confirm('ลบสินค้านี้?')) return;
+    const updatedItems = items.filter(i => i.id !== itemId);
+    try {
+      await updateDoc(doc(db, 'shops', shopId), { items: updatedItems });
+      loadAdminData();
+    } catch (error) {
+      console.error('Error deleting product:', error);
     }
-
-    const newItems = currentItems.map(item =>
-      item.id === productId ? { ...item, name: newName, price: newPrice } : item
-    );
-    updateProduct(shopId, newItems);
   };
 
   const deleteSale = async (saleId: string) => {
-    if (!window.confirm('Are you sure you want to delete this log/sale? This action cannot be undone.')) return;
+    if (!window.confirm('ลบรายการขายนี้? ไม่สามารถกู้คืนได้')) return;
     try {
       await deleteDoc(doc(db, 'sales', saleId));
-      loadAdminData(); // Refresh the list after deleting
+      loadAdminData();
     } catch (error) {
       console.error('Error deleting sale:', error);
-      alert('Failed to delete sale');
+      alert('ลบรายการไม่สำเร็จ');
     }
   };
 
-  if (loading) return <div className="p-8 text-center">Loading Admin Data...</div>;
+  if (loading) {
+    return (
+      <div className="page-bg-admin flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-200 border-t-indigo-700 mx-auto mb-4" />
+          <p className="text-neutral-600 font-medium">กำลังโหลดข้อมูล...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 sm:p-6">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <div className="page-bg-admin min-h-screen flex flex-col">
+      <header className="page-header-admin shrink-0">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
+              ผู้ดูแลระบบ
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-bold mt-1">แผงควบคุม Admin</h1>
+          </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={loadAdminData}
+              className="btn-secondary bg-white/10 border-white/20 text-white hover:bg-white/20"
+            >
+              โหลดใหม่
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="font-semibold rounded-xl px-4 py-2.5 bg-white text-slate-800 hover:bg-indigo-50 transition-colors"
+            >
+              ออกจากระบบ
+            </button>
+          </div>
+        </div>
+      </header>
 
-        {/* Header */}
-        <div className="flex justify-between items-center bg-black text-white p-6 rounded-lg">
-          <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-          <button onClick={handleLogout} className="bg-red-600 px-4 py-2 rounded font-bold hover:bg-red-700">Logout</button>
+      <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+          <div className="admin-stat-card">
+            <p className="stat-label">ร้านค้าทั้งหมด</p>
+            <p className="text-3xl font-bold text-indigo-800 mt-1">{shops.length}</p>
+          </div>
+          <div className="admin-stat-card !border-l-violet-500">
+            <p className="stat-label">รายการขาย</p>
+            <p className="text-3xl font-bold text-violet-800 mt-1">{sales.length}</p>
+          </div>
+          <div className="admin-stat-card !border-l-emerald-500">
+            <p className="stat-label">ยอดขายรวม</p>
+            <p className="text-3xl font-bold text-emerald-800 mt-1 tabular-nums">
+              ฿{totalRevenue.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+            </p>
+          </div>
         </div>
 
-        {/* Shops Management */}
-        <div className="bg-white p-6 rounded-lg shadow-md border-2 border-black">
-          <h2 className="text-2xl font-bold mb-4">Shops Management</h2>
-          <form onSubmit={addShop} className="flex gap-4 mb-6">
-            <input
-              type="text"
-              placeholder="Shop Name"
-              value={newShopName}
-              onChange={(e) => setNewShopName(e.target.value)}
-              className="border-2 border-black p-2 rounded flex-1"
-            />
-            <input
-              type="text"
-              placeholder="Shop Email"
-              value={newShopEmail}
-              onChange={(e) => setNewShopEmail(e.target.value)}
-              className="border-2 border-black p-2 rounded flex-1"
-            />
-            <button type="submit" className="bg-green-600 text-white font-bold px-6 py-2 rounded hover:bg-green-700">Add Shop</button>
-          </form>
+        <div className="flex flex-wrap gap-2 mb-6">
+          <button
+            type="button"
+            onClick={() => setActiveTab('shops')}
+            className={activeTab === 'shops' ? 'tab-admin tab-admin-active' : 'tab-admin'}
+          >
+            จัดการร้าน ({shops.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('sales')}
+            className={activeTab === 'sales' ? 'tab-admin tab-admin-active' : 'tab-admin'}
+          >
+            รายการขาย ({sales.length})
+          </button>
+        </div>
 
-          <div className="grid grid-cols-1 gap-4">
-            {shops.map(shop => (
-              <div key={shop.id} className="border-2 border-gray-300 p-4 rounded-lg flex flex-col md:flex-row justify-between md:items-center">
-                <div>
-                  <p className="font-bold text-lg">{shop.shopName}</p>
-                  <p className="text-sm text-gray-600">{shop.email} (ID: {shop.id})</p>
-                </div>
-                <div className="flex gap-2 mt-4 md:mt-0">
-                  <button onClick={() => setSelectedShopId(selectedShopId === shop.id ? null : shop.id)} className="bg-blue-600 text-white px-4 py-2 rounded font-bold">Manage Products</button>
-                  <button onClick={() => deleteShop(shop.id)} className="bg-red-600 text-white px-4 py-2 rounded font-bold">Delete Shop</button>
-                </div>
-
-                {selectedShopId === shop.id && (
-                  <div className="mt-4 w-full md:w-auto basis-full md:basis-auto border-t-2 pt-4">
-                    <h3 className="font-bold mb-2">Products in {shop.shopName}</h3>
-                    {shop.items && shop.items.length > 0 ? (
-                      <ul className="space-y-2">
-                        {shop.items.map(item => (
-                          <li key={item.id} className="flex justify-between items-center bg-gray-50 p-2 rounded border">
-                            <span>{item.name} - ฿{item.price}</span>
-                            <div className="flex gap-2">
-                              <button onClick={() => editProduct(shop.id, shop.items, item.id)} className="bg-yellow-500 text-white px-2 py-1 rounded font-bold text-sm">Edit</button>
-                              <button onClick={() => deleteProduct(shop.id, shop.items, item.id)} className="bg-red-500 text-white px-2 py-1 rounded font-bold text-sm">Delete</button>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : <p className="text-sm text-gray-500">No products</p>}
+        {activeTab === 'shops' && (
+          <section className="space-y-6">
+            <div className="content-panel">
+              <h2 className="section-title">เพิ่มร้านใหม่</h2>
+              <form onSubmit={addShop} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="stat-label block mb-2">ชื่อร้าน</label>
+                    <input
+                      type="text"
+                      placeholder="ชื่อร้าน"
+                      value={newShopName}
+                      onChange={(e) => setNewShopName(e.target.value)}
+                      className="input-field-admin"
+                    />
                   </div>
-                )}
+                  <div>
+                    <label className="stat-label block mb-2">อีเมล</label>
+                    <input
+                      type="text"
+                      placeholder="อีเมลร้าน"
+                      value={newShopEmail}
+                      onChange={(e) => setNewShopEmail(e.target.value)}
+                      className="input-field-admin"
+                    />
+                  </div>
+                </div>
+                <button type="submit" className="btn-cta-admin max-w-xs">
+                  เพิ่มร้าน
+                </button>
+              </form>
+            </div>
+
+            <div className="content-panel">
+              <h2 className="section-title">รายชื่อร้าน</h2>
+              {shops.length > 0 ? (
+                <ul className="divide-y divide-neutral-100">
+                  {shops.map(shop => (
+                    <li key={shop.id} className="py-5">
+                      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                          <p className="font-bold text-lg text-neutral-900">{shop.shopName}</p>
+                          <p className="text-sm text-neutral-500">{shop.email}</p>
+                          <p className="text-xs text-neutral-400 mt-1 font-mono">ID: {shop.id}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedShopId(selectedShopId === shop.id ? null : shop.id)
+                            }
+                            className="btn-secondary"
+                          >
+                            {selectedShopId === shop.id ? 'ซ่อนสินค้า' : 'ดูสินค้า'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteShop(shop.id)}
+                            className="btn-secondary text-red-700 border-red-200 hover:bg-red-50"
+                          >
+                            ลบร้าน
+                          </button>
+                        </div>
+                      </div>
+
+                      {selectedShopId === shop.id && (
+                        <div className="mt-4 pt-4 border-t border-neutral-100">
+                          <p className="stat-label mb-3">
+                            สินค้าใน {shop.shopName} ({shop.items?.length ?? 0})
+                          </p>
+                          {shop.items && shop.items.length > 0 ? (
+                            <ul className="space-y-2">
+                              {shop.items.map(item => (
+                                <li
+                                  key={item.id}
+                                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-2 px-3 rounded-xl bg-neutral-50"
+                                >
+                                  <span className="font-medium">
+                                    {item.name}{' '}
+                                    <span className="text-indigo-700 font-bold">
+                                      ฿{item.price}
+                                    </span>
+                                  </span>
+                                  <div className="flex gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => editProduct(shop.id, shop.items, item.id)}
+                                      className="btn-secondary text-sm py-1.5"
+                                    >
+                                      แก้ไข
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        deleteProduct(shop.id, shop.items, item.id)
+                                      }
+                                      className="btn-secondary text-sm py-1.5 text-red-700 border-red-200"
+                                    >
+                                      ลบ
+                                    </button>
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="text-neutral-500 text-sm">ยังไม่มีสินค้า</p>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-neutral-500 py-4 text-center">ยังไม่มีร้านในระบบ</p>
+              )}
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'sales' && (
+          <section className="content-panel">
+            <h2 className="section-title">บันทึกการขายทั้งหมด</h2>
+            {sales.length > 0 ? (
+              <div className="overflow-x-auto -mx-1">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>วันเวลา</th>
+                      <th>ร้าน (User ID)</th>
+                      <th>สินค้า</th>
+                      <th>จำนวน</th>
+                      <th>ราคา</th>
+                      <th>รวม</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sales.map(sale => (
+                      <tr key={sale.id}>
+                        <td className="text-neutral-500 text-sm whitespace-nowrap">
+                          {sale.timestamp?.toDate
+                            ? sale.timestamp.toDate().toLocaleString('th-TH')
+                            : '—'}
+                        </td>
+                        <td className="text-xs font-mono max-w-[120px] truncate">
+                          {sale.userId || '—'}
+                        </td>
+                        <td className="font-semibold">{sale.itemName}</td>
+                        <td>{sale.quantity}</td>
+                        <td>฿{sale.price}</td>
+                        <td className="font-bold text-indigo-700">฿{sale.total}</td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() => deleteSale(sale.id)}
+                            className="btn-secondary text-sm text-red-700 border-red-200 py-1.5"
+                          >
+                            ลบ
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* System Logs / All Sales */}
-        <div className="bg-white p-6 rounded-lg shadow-md border-2 border-black">
-          <h2 className="text-2xl font-bold mb-4">System LOGs (All Sales)</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="border-b-2 border-black bg-gray-50">
-                <tr>
-                  <th className="p-3">Time</th>
-                  <th className="p-3">Shop ID (User)</th>
-                  <th className="p-3">Item</th>
-                  <th className="p-3">Qty</th>
-                  <th className="p-3">Price</th>
-                  <th className="p-3">Total</th>
-                  <th className="p-3">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sales.map(sale => (
-                  <tr key={sale.id} className="border-b hover:bg-gray-50">
-                    <td className="p-3 text-sm text-gray-600">{sale.timestamp?.toDate ? sale.timestamp.toDate().toLocaleString() : 'N/A'}</td>
-                    <td className="p-3 text-sm">{sale.userId || 'Unknown'}</td>
-                    <td className="p-3 font-semibold">{sale.itemName}</td>
-                    <td className="p-3">{sale.quantity}</td>
-                    <td className="p-3">฿{sale.price}</td>
-                    <td className="p-3 font-bold">฿{sale.total}</td>
-                    <td className="p-3">
-                      <button
-                        onClick={() => deleteSale(sale.id)}
-                        className="bg-red-500 text-white px-3 py-1 rounded font-bold text-sm hover:bg-red-600"
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {sales.length === 0 && <p className="text-center py-4 text-gray-500">No logs found.</p>}
-          </div>
-        </div>
-
-      </div>
+            ) : (
+              <p className="text-neutral-500 py-8 text-center">ยังไม่มีรายการขาย</p>
+            )}
+          </section>
+        )}
+      </main>
     </div>
   );
 }

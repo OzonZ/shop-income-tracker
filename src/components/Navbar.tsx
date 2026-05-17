@@ -6,6 +6,14 @@ interface NavbarProps {
   onLogout?: () => void;
 }
 
+const navItems = [
+  { path: '/', label: 'Dashboard' },
+  { path: '/pos', label: 'POS' },
+  { path: '/analytics', label: 'Analytics' },
+  { path: '/costs', label: 'Costs & Recipe' },
+  { path: '/settings', label: 'Settings' },
+];
+
 export default function Navbar({ onLogout }: NavbarProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -23,58 +31,33 @@ export default function Navbar({ onLogout }: NavbarProps) {
   };
 
   return (
-    <nav className="bg-black text-white border-b-4 border-black sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-        <div className="flex items-center justify-between gap-4">
-          {/* Logo */}
+    <nav className="bg-black text-white sticky top-0 z-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="flex items-center justify-between gap-4 h-14 sm:h-16">
           <button
             onClick={() => navigate('/')}
-            className="font-bold text-xl sm:text-2xl hover:text-gray-300 transition-all"
+            className="font-bold text-lg sm:text-xl hover:text-neutral-300 transition-colors shrink-0"
           >
-            💰 Shop Income
+            Shop Income
           </button>
 
-          {/* Nav Links */}
-          <div className="flex items-center gap-2 sm:gap-4 flex-wrap justify-end">
-            <button
-              onClick={() => navigate('/')}
-              className={`font-semibold py-2 px-3 sm:px-4 rounded-lg transition-all text-sm sm:text-base ${
-                isActive('/') ? 'bg-white text-black' : 'hover:bg-gray-800'
-              }`}
-            >
-              Dashboard
-            </button>
-
-            <button
-              onClick={() => navigate('/pos')}
-              className={`font-semibold py-2 px-3 sm:px-4 rounded-lg transition-all text-sm sm:text-base ${
-                isActive('/pos') ? 'bg-white text-black' : 'hover:bg-gray-800'
-              }`}
-            >
-              POS
-            </button>
-
-            <button
-              onClick={() => navigate('/analytics')}
-              className={`font-semibold py-2 px-3 sm:px-4 rounded-lg transition-all text-sm sm:text-base ${
-                isActive('/analytics') ? 'bg-white text-black' : 'hover:bg-gray-800'
-              }`}
-            >
-              Analytics
-            </button>
-
-            <button
-              onClick={() => navigate('/settings')}
-              className={`font-semibold py-2 px-3 sm:px-4 rounded-lg transition-all text-sm sm:text-base ${
-                isActive('/settings') ? 'bg-white text-black' : 'hover:bg-gray-800'
-              }`}
-            >
-              Settings
-            </button>
-
+          <div className="flex items-center gap-1 sm:gap-6 overflow-x-auto">
+            {navItems.map(({ path, label }) => (
+              <button
+                key={path}
+                onClick={() => navigate(path)}
+                className={`whitespace-nowrap py-4 text-sm sm:text-base font-medium border-b-2 transition-colors ${
+                  isActive(path)
+                    ? 'border-white text-white'
+                    : 'border-transparent text-neutral-400 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
             <button
               onClick={handleLogout}
-              className="font-semibold py-2 px-3 sm:px-4 rounded-lg bg-red-600 hover:bg-red-700 transition-all text-sm sm:text-base"
+              className="whitespace-nowrap ml-2 sm:ml-4 text-sm text-neutral-400 hover:text-red-300 font-medium transition-colors"
             >
               Logout
             </button>

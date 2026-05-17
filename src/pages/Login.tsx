@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { doc, setDoc } from 'firebase/firestore';
@@ -11,6 +11,10 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    localStorage.removeItem('isAdmin');
+  }, []);
+
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -22,17 +26,18 @@ export default function Login() {
       return;
     }
 
+    localStorage.removeItem('isAdmin');
+
     try {
       if (isSignUp) {
         if (!shopName.trim()) {
-          setError('Shop name is required');
+          setError('กรุณาใส่ชื่อร้าน');
           setLoading(false);
           return;
         }
-        
+
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        
-        // Create shop document in Firestore
+
         await setDoc(doc(db, 'shops', userCredential.user.uid), {
           shopName: shopName.trim(),
           email: email,
@@ -42,88 +47,90 @@ export default function Login() {
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
-    } catch (err: any) {
-      setError(err.message || 'Authentication failed');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ';
+      setError(message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white border-2 border-black rounded-lg p-8">
-        <h1 className="text-4xl font-bold text-black mb-2 text-center">
-          {isSignUp ? 'Create Account' : 'Login'}
-        </h1>
-        <p className="text-black text-center mb-8">
-          {isSignUp ? 'Set up your shop' : 'Access your shop dashboard'}
-        </p>
+    <div className="login-page">
+      <div className="login-card">
+        <div className="login-brand">
+          <span className="login-brand-badge">ร้านค้าเล็ก</span>
+          <h1 className="login-title">บันทึกรายรับ</h1>
+          <p className="login-subtitle">
+            {isSignUp ? 'สมัครใช้งานร้านใหม่' : 'เข้าสู่ระบบเพื่อบันทึกยอดขาย'}
+          </p>
+        </div>
 
-        <form onSubmit={handleAuth} className="space-y-6">
+        <form onSubmit={handleAuth} className="login-form">
           {isSignUp && (
-            <div>
-              <label className="block text-black font-semibold mb-2">Shop Name</label>
+            <div className="login-field">
+              <label htmlFor="shopName">ชื่อร้าน</label>
               <input
+                id="shopName"
                 type="text"
                 value={shopName}
                 onChange={(e) => setShopName(e.target.value)}
-                placeholder="Enter your shop name"
-                className="w-full px-4 py-3 border-2 border-black rounded-lg bg-white text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black"
+                placeholder="เช่น ร้านป้าแดง"
+                className="login-input"
+                autoComplete="organization"
               />
             </div>
           )}
 
-          <div>
-            <label className="block text-black font-semibold mb-2">Email</label>
+          <div className="login-field">
+            <label htmlFor="email">อีเมล</label>
             <input
+              id="email"
               type="text"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email"
-              className="w-full px-4 py-3 border-2 border-black rounded-lg bg-white text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black"
+              placeholder="you@example.com"
+              className="login-input"
+              autoComplete="email"
             />
           </div>
 
-          <div>
-            <label className="block text-black font-semibold mb-2">Password</label>
+          <div className="login-field">
+            <label htmlFor="password">รหัสผ่าน</label>
             <input
+              id="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="w-full px-4 py-3 border-2 border-black rounded-lg bg-white text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black"
+              placeholder="อย่างน้อย 6 ตัวอักษร"
+              className="login-input"
+              autoComplete={isSignUp ? 'new-password' : 'current-password'}
             />
           </div>
 
           {error && (
-            <div className="bg-red-100 border-2 border-red-500 text-red-700 px-4 py-3 rounded-lg text-sm">
+            <p className="login-error" role="alert">
               {error}
-            </div>
+            </p>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-black text-white font-bold py-3 px-4 rounded-lg hover:bg-gray-800 disabled:opacity-50 transition-all text-lg"
-          >
-            {loading ? 'Processing...' : isSignUp ? 'Create Account' : 'Login'}
+          <button type="submit" disabled={loading} className="login-submit">
+            {loading ? 'กำลังดำเนินการ...' : isSignUp ? 'สมัครใช้งาน' : 'เข้าสู่ระบบ'}
           </button>
         </form>
 
-        <div className="mt-8 text-center border-t-2 border-black pt-6">
-          <p className="text-black mb-4">
-            {isSignUp ? 'Already have an account?' : "Don't have an account?"}
-          </p>
+        <p className="login-switch">
+          {isSignUp ? 'มีบัญชีแล้ว?' : 'ยังไม่มีบัญชี?'}{' '}
           <button
+            type="button"
             onClick={() => {
               setIsSignUp(!isSignUp);
               setError('');
             }}
-            className="text-black font-bold underline hover:text-gray-700"
           >
-            {isSignUp ? 'Login' : 'Sign Up'}
+            {isSignUp ? 'เข้าสู่ระบบ' : 'สมัครใหม่'}
           </button>
-        </div>
+        </p>
       </div>
     </div>
   );
