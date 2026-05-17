@@ -42,9 +42,7 @@ export default function Dashboard() {
 
       const q = query(
         collection(db, 'sales'),
-        where('userId', '==', auth.currentUser.uid),
-        where('timestamp', '>=', Timestamp.fromDate(startOfDay)),
-        where('timestamp', '<', Timestamp.fromDate(endOfDay))
+        where('userId', '==', auth.currentUser.uid)
       );
 
       const querySnapshot = await getDocs(q);
@@ -53,15 +51,22 @@ export default function Dashboard() {
 
       querySnapshot.forEach((doc) => {
         const data = doc.data();
-        sales.push({
-          id: doc.id,
-          ...data as any
-        });
-        totalSales += data.total;
+        const saleTimestamp = data.timestamp?.toDate();
+        
+        if (saleTimestamp && saleTimestamp >= startOfDay && saleTimestamp < endOfDay) {
+          sales.push({
+            id: doc.id,
+            ...data as any
+          });
+          totalSales += data.total;
+        }
       });
 
+      // Sort in memory (newest first)
+      sales.sort((a, b) => b.timestamp.toMillis() - a.timestamp.toMillis());
+
       setTodaySales(totalSales);
-      setTodayTransactions(sales.reverse());
+      setTodayTransactions(sales);
     } catch (error) {
       console.error('Error loading dashboard:', error);
     } finally {

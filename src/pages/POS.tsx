@@ -19,6 +19,7 @@ export default function POS() {
   const [items, setItems] = useState<Item[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [checkoutSuccess, setCheckoutSuccess] = useState(false);
 
   useEffect(() => {
     loadItems();
@@ -85,9 +86,10 @@ export default function POS() {
         });
       }
 
-      // Clear cart
+      // Clear cart and show success feedback
       setCart([]);
-      alert('Sale recorded successfully!');
+      setCheckoutSuccess(true);
+      setTimeout(() => setCheckoutSuccess(false), 2000);
     } catch (error) {
       console.error('Error recording sale:', error);
       alert('Failed to record sale');
@@ -185,10 +187,14 @@ export default function POS() {
           {/* Checkout Button */}
           <button
             onClick={handleCheckout}
-            disabled={cart.length === 0}
-            className="w-full bg-green-600 text-white font-bold py-4 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-lg"
+            disabled={cart.length === 0 || checkoutSuccess}
+            className={`w-full font-bold py-4 rounded-lg disabled:opacity-50 transition-all text-lg ${
+              checkoutSuccess 
+                ? 'bg-blue-600 text-white' 
+                : 'bg-green-600 text-white hover:bg-green-700 disabled:cursor-not-allowed'
+            }`}
           >
-            Checkout
+            {checkoutSuccess ? 'Success!' : 'Checkout'}
           </button>
 
           <button

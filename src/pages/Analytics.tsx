@@ -49,8 +49,7 @@ export default function Analytics() {
 
       const q = query(
         collection(db, 'sales'),
-        where('userId', '==', auth.currentUser.uid),
-        where('timestamp', '>=', Timestamp.fromDate(startDate))
+        where('userId', '==', auth.currentUser.uid)
       );
 
       const querySnapshot = await getDocs(q);
@@ -60,19 +59,26 @@ export default function Analytics() {
 
       querySnapshot.forEach((doc) => {
         const data = doc.data();
-        salesData.push({
-          id: doc.id,
-          itemName: data.itemName,
-          price: data.price,
-          quantity: data.quantity,
-          total: data.total,
-          timestamp: data.timestamp
-        });
-        total += data.total;
-        count += data.quantity;
+        const saleTimestamp = data.timestamp?.toDate();
+
+        if (saleTimestamp && saleTimestamp >= startDate) {
+          salesData.push({
+            id: doc.id,
+            itemName: data.itemName,
+            price: data.price,
+            quantity: data.quantity,
+            total: data.total,
+            timestamp: data.timestamp
+          });
+          total += data.total;
+          count += data.quantity;
+        }
       });
 
-      setSales(salesData.reverse());
+      // Sort in memory (newest first)
+      salesData.sort((a, b) => b.timestamp.toMillis() - a.timestamp.toMillis());
+
+      setSales(salesData);
       setTotalSales(total);
       setItemCount(count);
     } catch (error) {
